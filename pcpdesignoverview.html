@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCP — Design Overview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Syne:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --purple:        #534AB7;
+      --purple-mid:    #7F77DD;
+      --purple-light:  #EEEDFE;
+      --purple-dark:   #3C3489;
+      --green:         #3B6D11;
+      --green-light:   #EAF3DE;
+      --charcoal:      #1a1a1a;
+      --grey-body:     #444;
+      --grey-mid:      #666;
+      --grey-light:    #999;
+      --grey-rule:     #E8E6E0;
+      --grey-bg:       #F5F4F0;
+      --white:         #ffffff;
+      --font-sans:     'Inter', sans-serif;
+      --font-display:  'Syne', sans-serif;
+      --font-mono:     'JetBrains Mono', monospace;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--grey-bg);
+      color: var(--charcoal);
+      line-height: 1.6;
+    }
+
+    /* ── Nav ───────────────────────────────────────────────────── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255,255,255,0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--grey-rule);
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 52px;
+    }
+    .nav-brand {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--purple);
+      letter-spacing: -0.02em;
+    }
+    .nav-brand span { color: var(--charcoal); }
+    .nav-links {
+      display: flex;
+      gap: 4px;
+      list-style: none;
+    }
+    .nav-links a {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--grey-mid);
+      text-decoration: none;
+      padding: 5px 10px;
+      border-radius: 6px;
+      transition: all 0.15s;
+    }
+    .nav-links a:hover { color: var(--purple); background: var(--purple-light); }
+
+    /* ── Layout ────────────────────────────────────────────────── */
+    .page { max-width: 1080px; margin: 0 auto; padding: 0 32px 80px; }
+
+    section { padding-top: 72px; }
+
+    .eyebrow {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--purple);
+      margin-bottom: 10px;
+    }
+    h2 {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--charcoal);
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+    .section-intro {
+      font-size: 15px;
+      color: var(--grey-mid);
+      max-width: 640px;
+      line-height: 1.7;
+      margin-bottom: 32px;
+    }
+    .rule {
+      height: 1px;
+      background: var(--grey-rule);
+      margin: 16px 0 32px;
+    }
+
+    /* ── Hero ──────────────────────────────────────────────────── */
+    .hero {
+      padding: 64px 0 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+      align-items: center;
+    }
+    .hero-text .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--purple-light);
+      color: var(--purple);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 20px;
+      margin-bottom: 20px;
+    }
+    .hero-text h1 {
+      font-family: var(--font-display);
+      font-size: 44px;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.04em;
+      color: var(--charcoal);
+      margin-bottom: 16px;
+    }
+    .hero-text h1 em {
+      font-style: normal;
+      color: var(--purple);
+    }
+    .hero-text p {
+      font-size: 15px;
+      color: var(--grey-mid);
+      line-height: 1.7;
+      margin-bottom: 24px;
+      max-width: 420px;
+    }
+    .hero-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tag {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--grey-rule);
+      background: var(--white);
+      color: var(--grey-mid);
+    }
+    .tag.purple { background: var(--purple-light); border-color: #c5c0f0; color: var(--purple); }
+    .tag.green  { background: var(--green-light);  border-color: #b8dfa0; color: var(--green); }
+
+    /* ── Mini card preview ─────────────────────────────────────── */
+    .hero-preview {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .mini-card {
+      background: var(--white);
+      border: 1px solid var(--grey-rule);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+    }
+    .mini-card-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .mini-avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: var(--purple-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--purple);
+      flex-shrink: 0;
+    }
+    .mini-name { font-size: 15px; font-weight: 700; color: var(--charcoal); }
+    .mini-role { font-size: 12px; color: var(--grey-mid); }
+    .mini-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .mini-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+    .mini-pill.ind { background: var(--purple-light); color: var(--purple); }
+    .mini-pill.avail { background: var(--green-light); color: var(--green); }
+    .mini-skills { display: flex; gap: 5px; flex-wrap: wrap; }
+    .mini-skill {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 20px;
+      border: 1px solid var(--grey-rule);
+      background: var(--grey-bg);
+      color: var(--grey-mid);
+    }
+    .mini-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--grey-rule);
+    }
+    .mini-url {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--grey-light);
+    }
+    .mini-btn {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--purple);
+      border: 1px solid #c5c0f0;
+      background: none;
+      border-radius: 20px;
+      padding: 4px 12px;
+      cursor: default;
+    }
+    .preview-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--grey-light);
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    /* ── Two-state breakdown ───────────────────────────────────── */
+    .states-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .state-card {
+      background: var(--white);
+      border: 1px solid var(--grey-rule);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .state-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--grey-rule);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .state-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    .state-dot.collapsed { background: var(--purple); }
+    .state-dot.expanded  { background: var(--purple-mid); }
+    .state-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--charcoal);
+    }
+    .state-body { padding: 20px; }
+    .state-body p {
+      font-size: 13px;
+      color: var(--grey-mid);
+      line-height: 1.6;
+      margin-bottom: 14px;
+    }
+    .state-items { list-style: none; }
+    .state-items li {
+      font-size: 13px;
+      color: var(--grey-body);
+      padding: 5px 0;
+      border-bottom: 1px solid var(--grey-rule);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .state-items li:last-child { border-bottom: none; }
+    .state-items li::before {
+      content: "→";
+      color: var(--purple-mid);
+      font-size: 11px;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+    .state-note {
+      margin-top: 14px;
+      background: var(--purple-light);
+      border: 1px solid #c5c0f0;
+      border-radius: 8px;
+      padding: 10px 13px;
+      font-size: 12px;
+      color: var(--purple-dark);
+      line-height: 1.55;
+    }
+
+    /* ── Component grid ────────────────────────────────────────── */
+    .components-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .comp-card {
+      background: var(--white);
+      border: 1px solid var(--grey-rule);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .comp-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--charcoal);
+      margin-bottom: 5px;
+    }
+    .comp-desc {
+      font-size: 12px;
+      color: var(--grey-mid);
+      line-height: 1.55;
+      margin-bottom: 12px;
+    }
+    .comp-preview {
+      background: var(--grey-bg);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 56px;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .comp-flag {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--purple);
+      background: var(--purple-light);
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-top: 8px;
+      display: inline-block;
+    }
+
+    /* ── Template grid ─────────────────────────────────────────── */
+    .templates-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+    }
+    .template-card {
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .template-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+    .template-swatch {
+      height: 100px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-end;
+      padding: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+    .template-name-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 4px;
+      position: relative;
+      z-index: 1;
+    }
+    .template-info { padding: 14px; }
+    .template-industry {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--charcoal);
+      margin-bottom: 5px;
+    }
+    .template-words {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .template-word {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 500;
+    }
+
+    /* Template: Design */
+    .t-design { background: var(--white); border-color: #c5c0f0; }
+    .t-design .template-swatch { background: linear-gradient(135deg, #EEEDFE 0%, #d9d6fc 100%); }
+    .t-design .template-name-label { background: var(--purple); color: white; }
+    .t-design .template-word { background: var(--purple-light); color: var(--purple); }
+
+    /* Template: Tech */
+    .t-tech { background: #111827; border-color: #374151; }
+    .t-tech .template-swatch { background: linear-gradient(135deg, #1a2744 0%, #111827 100%); }
+    .t-tech .template-name-label { background: #38BDF8; color: #0a1628; }
+    .t-tech .template-industry { color: #F9FAFB; }
+    .t-tech .template-word { background: #1e3a5f; color: #38BDF8; }
+
+    /* Template: Finance */
+    .t-finance { background: var(--white); border-color: #C8D0D8; }
+    .t-finance .template-swatch { background: linear-gradient(135deg, #EEF1F5 0%, #DDE3EA 100%); }
+    .t-finance .template-name-label { background: #1E3A5F; color: white; }
+    .t-finance .template-word { background: #EEF1F5; color: #1E3A5F; }
+
+    /* Template: Health */
+    .t-health { background: #FFFDF8; border-color: #D4C5A9; }
+    .t-health .template-swatch { background: linear-gradient(135deg, #FFF3E0 0%, #FFE0B2 100%); }
+    .t-health .template-name-label { background: #00796B; color: white; }
+    .t-health .template-word { background: #E0F2F1; color: #00796B; }
+
+    /* Template: Media */
+    .t-media { background: var(--white); border-color: #F9A825; }
+    .t-media .template-swatch { background: linear-gradient(135deg, #FFF8E1 0%, #FFECB3 100%); }
+    .t-media .template-name-label { background: #E65100; color: white; }
+    .t-media .template-word { background: #FFF3E0; color: #E65100; }
+
+    /* ── Token table ───────────────────────────────────────────── */
+    .token-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: var(--white);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--grey-rule);
+    }
+    .token-table th {
+      background: var(--purple);
+      color: white;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 10px 16px;
+      text-align: left;
+    }
+    .token-table td {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--grey-rule);
+      color: var(--grey-body);
+      vertical-align: top;
+    }
+    .token-table tr:last-child td { border-bottom: none; }
+    .token-table tr:nth-child(even) td { background: var(--grey-bg); }
+    .token-name {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--purple);
+    }
+    .token-swatch {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1px solid rgba(0,0,0,0.1);
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    /* ── Interaction spec ──────────────────────────────────────── */
+    .interaction-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .int-card {
+      background: var(--white);
+      border: 1px solid var(--grey-rule);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .int-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--charcoal);
+      margin-bottom: 6px;
+    }
+    .int-desc {
+      font-size: 12.5px;
+      color: var(--grey-mid);
+      line-height: 1.6;
+      margin-bottom: 10px;
+    }
+    .int-spec {
+      font-size: 11.5px;
+      color: var(--grey-body);
+      background: var(--grey-bg);
+      border-radius: 7px;
+      padding: 10px 12px;
+      line-height: 1.6;
+    }
+    .int-spec strong { color: var(--purple); }
+
+    /* ── AI section ────────────────────────────────────────────── */
+    .ai-example {
+      background: var(--purple-light);
+      border: 1px solid #c5c0f0;
+      border-radius: 12px;
+      padding: 18px 20px;
+      max-width: 440px;
+    }
+    .ai-label-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .ai-sparkle { font-size: 13px; }
+    .ai-label-text {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--purple);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .ai-body {
+      font-size: 13px;
+      color: var(--purple-dark);
+      line-height: 1.6;
+    }
+    .ai-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .ai-notes { list-style: none; }
+    .ai-notes li {
+      font-size: 13px;
+      color: var(--grey-body);
+      padding: 7px 0;
+      border-bottom: 1px solid var(--grey-rule);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      line-height: 1.5;
+    }
+    .ai-notes li:last-child { border-bottom: none; }
+    .ai-notes li::before {
+      content: "·";
+      color: var(--purple);
+      font-size: 18px;
+      line-height: 1;
+      margin-top: 1px;
+      flex-shrink: 0;
+    }
+
+    /* ── Onboarding ────────────────────────────────────────────── */
+    .onboarding-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+    }
+    .ob-step {
+      background: var(--white);
+      border: 1px solid var(--grey-rule);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .ob-num {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--purple);
+      letter-spacing: 0.1em;
+      margin-bottom: 6px;
+    }
+    .ob-q {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--charcoal);
+      line-height: 1.4;
+      margin-bottom: 6px;
+    }
+    .ob-note {
+      font-size: 11px;
+      color: var(--grey-mid);
+      line-height: 1.5;
+    }
+    .ob-special {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--purple);
+      background: var(--purple-light);
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-top: 7px;
+      display: inline-block;
+    }
+
+    /* ── Edge cases ────────────────────────────────────────────── */
+    .edge-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .edge-card {
+      background: var(--white);
+      border: 1px solid var(--grey-rule);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .edge-icon {
+      font-size: 22px;
+      margin-bottom: 8px;
+    }
+    .edge-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--charcoal);
+      margin-bottom: 5px;
+    }
+    .edge-desc {
+      font-size: 12px;
+      color: var(--grey-mid);
+      line-height: 1.55;
+    }
+    .edge-warn {
+      font-size: 11px;
+      color: #B45309;
+      background: #FEF3C7;
+      border-radius: 5px;
+      padding: 4px 8px;
+      margin-top: 8px;
+      display: inline-block;
+      font-weight: 500;
+    }
+
+    /* ── Open questions ────────────────────────────────────────── */
+    .questions-list { display: flex; flex-direction: column; gap: 12px; }
+    .q-card {
+      background: var(--white);
+      border: 1px solid var(--grey-rule);
+      border-radius: 12px;
+      padding: 20px 22px;
+      display: grid;
+      grid-template-columns: 32px 1fr;
+      gap: 14px;
+      align-items: flex-start;
+    }
+    .q-num {
+      width: 32px;
+      height: 32px;
+      background: var(--purple);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: white;
+      flex-shrink: 0;
+    }
+    .q-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--charcoal);
+      margin-bottom: 5px;
+    }
+    .q-body {
+      font-size: 13px;
+      color: var(--grey-mid);
+      line-height: 1.6;
+    }
+    .q-impact {
+      font-size: 12px;
+      color: var(--purple-dark);
+      background: var(--purple-light);
+      border-radius: 6px;
+      padding: 6px 10px;
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+
+    /* ── Checklist ─────────────────────────────────────────────── */
+    .checklist-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .checklist-group {
+      background: var(--white);
+      border: 1px solid var(--grey-rule);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .checklist-group-header {
+      background: var(--grey-bg);
+      border-bottom: 1px solid var(--grey-rule);
+      padding: 12px 16px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--charcoal);
+    }
+    .checklist-items { padding: 8px 0; }
+    .checklist-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 7px 16px;
+      font-size: 13px;
+      color: var(--grey-body);
+      line-height: 1.4;
+    }
+    .check-box {
+      width: 16px;
+      height: 16px;
+      border: 1.5px solid var(--grey-rule);
+      border-radius: 4px;
+      flex-shrink: 0;
+      margin-top: 1px;
+      background: var(--grey-bg);
+    }
+
+    /* ── Footer ────────────────────────────────────────────────── */
+    .page-footer {
+      margin-top: 80px;
+      padding: 24px 0;
+      border-top: 1px solid var(--grey-rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .footer-brand {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--purple);
+    }
+    .footer-note {
+      font-size: 11.5px;
+      color: var(--grey-light);
+    }
+
+    @media (max-width: 768px) {
+      .hero { grid-template-columns: 1fr; }
+      .hero-preview { display: none; }
+      .states-grid, .interaction-grid, .ai-grid, .checklist-grid { grid-template-columns: 1fr; }
+      .templates-grid { grid-template-columns: repeat(2, 1fr); }
+      .onboarding-grid { grid-template-columns: repeat(3, 1fr); }
+      .components-grid { grid-template-columns: repeat(2, 1fr); }
+      .edge-grid { grid-template-columns: 1fr 1fr; }
+      nav { padding: 0 16px; }
+      .nav-links { display: none; }
+      .page { padding: 0 16px 60px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav>
+  <div class="nav-brand">PCP <span>Design Overview</span></div>
+  <ul class="nav-links">
+    <li><a href="#card">The Card</a></li>
+    <li><a href="#templates">Templates</a></li>
+    <li><a href="#components">Components</a></li>
+    <li><a href="#tokens">Tokens</a></li>
+    <li><a href="#ai">AI</a></li>
+    <li><a href="#onboarding">Onboarding</a></li>
+    <li><a href="#interactions">Interactions</a></li>
+    <li><a href="#edge-cases">Edge Cases</a></li>
+    <li><a href="#questions">Open Questions</a></li>
+    <li><a href="#checklist">Checklist</a></li>
+  </ul>
+</nav>
+
+<div class="page">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-text">
+      <div class="kicker">✦ PCP · Design Brief</div>
+      <h1>Design the card people are <em>proud</em> to share.</h1>
+      <p>This is your ideation reference — everything you need to understand the product, the constraints, and the creative space before you open Figma.</p>
+      <div class="hero-tags">
+        <span class="tag purple">5 industry templates</span>
+        <span class="tag purple">Token-based system</span>
+        <span class="tag green">Figma Variables</span>
+        <span class="tag">Collapsed + expanded states</span>
+        <span class="tag">Responsive web</span>
+        <span class="tag">AI-integrated UI</span>
+      </div>
+    </div>
+    <div class="hero-preview">
+      <p class="preview-label">Collapsed state — current prototype</p>
+      <div class="mini-card">
+        <div class="mini-card-top">
+          <div class="mini-avatar">JA</div>
+          <div>
+            <div class="mini-name">Jordan Adeyemi</div>
+            <div class="mini-role">Product designer · London</div>
+          </div>
+        </div>
+        <div class="mini-pills">
+          <span class="mini-pill ind">🎨 Design &amp; creative</span>
+          <span class="mini-pill avail">✓ Open to work</span>
+        </div>
+        <div class="mini-skills">
+          <span class="mini-skill">Figma</span>
+          <span class="mini-skill">UX research</span>
+          <span class="mini-skill">Design systems</span>
+          <span class="mini-skill">+2 more</span>
+        </div>
+        <div class="mini-footer">
+          <span class="mini-url">folio.so/u/jordan</span>
+          <span class="mini-btn">See projects ↓</span>
+        </div>
+      </div>
+      <p style="font-size:11px;color:var(--grey-light);text-align:center;">This is the structure. Your job is to make it sing.</p>
+    </div>
+  </div>
+
+
+  <!-- The Card -->
+  <section id="card">
+    <div class="eyebrow">01 — The Card</div>
+    <h2>Two states. One cohesive experience.</h2>
+    <p class="section-intro">The display card is the entire product. Everything else exists to help people build a better card and share it confidently. Designing both states well is the core deliverable.</p>
+    <div class="rule"></div>
+    <div class="states-grid">
+      <div class="state-card">
+        <div class="state-header">
+          <div class="state-dot collapsed"></div>
+          <span class="state-label">Collapsed — the snapshot</span>
+        </div>
+        <div class="state-body">
+          <p>The first impression. A viewer lands here and needs to understand who this person is and whether they're worth contacting — in under 3 seconds. Everything on this state fights for that moment.</p>
+          <ul class="state-items">
+            <li>Avatar (photo or initials fallback)</li>
+            <li>Name · Role · Location</li>
+            <li>Industry pill (badge + icon)</li>
+            <li>Availability status pill</li>
+            <li>Up to 5 skill tags (+ overflow)</li>
+            <li>Shareable URL (monospace)</li>
+            <li>Visibility indicator (public / private)</li>
+            <li>"See projects" toggle button</li>
+          </ul>
+          <div class="state-note">
+            <strong>Design challenge:</strong> A lot of information in a compact space. The hierarchy has to do the heavy lifting — name dominant, role receding, pills and tags supporting.
+          </div>
+        </div>
+      </div>
+      <div class="state-card">
+        <div class="state-header">
+          <div class="state-dot expanded"></div>
+          <span class="state-label">Expanded — the portfolio</span>
+        </div>
+        <div class="state-body">
+          <p>Opens when the viewer clicks "See projects". This is where real work lives. The transition from collapsed to expanded should feel smooth and rewarding — not a jump cut.</p>
+          <ul class="state-items">
+            <li>Everything from the collapsed state</li>
+            <li>Section label: "Projects (N)"</li>
+            <li>Project cards — thumbnail, title, desc, tags</li>
+            <li>Per-project AI insight tip (if available)</li>
+            <li>Project type badge on each thumbnail</li>
+            <li>Locked project card (free tier, 3rd project)</li>
+            <li>Connect / contact button (full-width, bottom)</li>
+          </ul>
+          <div class="state-note">
+            <strong>Design challenge:</strong> Maintain the card feel as it grows. The expanded state shouldn't feel like a different product — it's the same card, just breathing out.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- Templates -->
+  <section id="templates">
+    <div class="eyebrow">02 — Industry Templates</div>
+    <h2>Same structure. Five personalities.</h2>
+    <p class="section-intro">Card appearance is driven by industry templates matched during onboarding. The challenge: each template feels native to its industry while remaining unmistakably PCP. This is a token-based system — components stay constant, variables change.</p>
+    <div class="rule"></div>
+    <div class="templates-grid">
+
+      <div class="template-card t-design">
+        <div class="template-swatch">
+          <span class="template-name-label">Design</span>
+        </div>
+        <div class="template-info">
+          <div class="template-industry">Design &amp; Creative</div>
+          <div class="template-words">
+            <span class="template-word">Bold type</span>
+            <span class="template-word">Large thumbs</span>
+            <span class="template-word">Generous space</span>
+            <span class="template-word">Light mode</span>
+            <span class="template-word">Purple accent</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="template-card t-tech">
+        <div class="template-swatch">
+          <span class="template-name-label">Tech</span>
+        </div>
+        <div class="template-info">
+          <div class="template-industry">Tech &amp; Engineering</div>
+          <div class="template-words">
+            <span class="template-word">Dark mode</span>
+            <span class="template-word">Mono/geo type</span>
+            <span class="template-word">Dense layout</span>
+            <span class="template-word">Cyan accent</span>
+            <span class="template-word">Grid feel</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="template-card t-finance">
+        <div class="template-swatch">
+          <span class="template-name-label">Finance</span>
+        </div>
+        <div class="template-info">
+          <div class="template-industry">Finance &amp; Business</div>
+          <div class="template-words">
+            <span class="template-word">Conservative</span>
+            <span class="template-word">Navy accent</span>
+            <span class="template-word">Text-forward</span>
+            <span class="template-word">Tight spacing</span>
+            <span class="template-word">Serif/neutral</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="template-card t-health">
+        <div class="template-swatch">
+          <span class="template-name-label">Health</span>
+        </div>
+        <div class="template-info">
+          <div class="template-industry">Healthcare &amp; Education</div>
+          <div class="template-words">
+            <span class="template-word">Warm tones</span>
+            <span class="template-word">High contrast</span>
+            <span class="template-word">Rounded UI</span>
+            <span class="template-word">Teal accent</span>
+            <span class="template-word">WCAG AA+</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="template-card t-media">
+        <div class="template-swatch">
+          <span class="template-name-label">Media</span>
+        </div>
+        <div class="template-info">
+          <div class="template-industry">Media &amp; Marketing</div>
+          <div class="template-words">
+            <span class="template-word">Image-forward</span>
+            <span class="template-word">Editorial type</span>
+            <span class="template-word">Vibrant accent</span>
+            <span class="template-word">Magazine feel</span>
+            <span class="template-word">Personal brand</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div style="margin-top:24px;background:var(--white);border:1px solid var(--grey-rule);border-radius:12px;overflow:hidden;">
+      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <thead>
+          <tr>
+            <th style="background:var(--purple);color:white;padding:10px 16px;text-align:left;font-size:11px;letter-spacing:0.05em;text-transform:uppercase;font-weight:600;">Element</th>
+            <th style="background:var(--purple);color:white;padding:10px 16px;text-align:left;font-size:11px;letter-spacing:0.05em;text-transform:uppercase;font-weight:600;">Changes per template</th>
+            <th style="background:var(--purple);color:white;padding:10px 16px;text-align:left;font-size:11px;letter-spacing:0.05em;text-transform:uppercase;font-weight:600;">Stays constant</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="background:var(--white);">
+            <td style="padding:9px 16px;border-bottom:1px solid var(--grey-rule);color:var(--charcoal);font-weight:600;">Colour</td>
+            <td style="padding:9px 16px;border-bottom:1px solid var(--grey-rule);color:var(--grey-body);">Background, surface, accent, border — all via token overrides</td>
+            <td style="padding:9px 16px;border-bottom:1px solid var(--grey-rule);color:var(--grey-body);">Token naming structure</td>
+          </tr>
+          <tr style="background:var(--grey-bg);">
+            <td style="padding:9px 16px;border-bottom:1px solid var(--grey-rule);color:var(--charcoal);font-weight:600;">Typography</td>
+            <td style="padding:9px 16px;border-bottom:1px solid var(--grey-rule);color:var(--grey-body);">Typeface choice, heading weight, display treatment</td>
+            <td style="padding:9px 16px;border-bottom:1px solid var(--grey-rule);color:var(--grey-body);">Scale roles (heading, body, label, mono)</td>
+          </tr>
+          <tr style="background:var(--white);">
+            <td style="padding:9px 16px;border-bottom:1px solid var(--grey-rule);color:var(--charcoal);font-weight:600;">Density</td>
+            <td style="padding:9px 16px;border-bottom:1px solid var(--grey-rule);color:var(--grey-body);">Spacing, thumbnail prominence, information weight</td>
+            <td style="padding:9px 16px;border-bottom:1px solid var(--grey-rule);color:var(--grey-body);">4px spacing grid foundation</td>
+          </tr>
+          <tr style="background:var(--grey-bg);">
+            <td style="padding:9px 16px;border-bottom:1px solid var(--grey-rule);color:var(--charcoal);font-weight:600;">Components</td>
+            <td style="padding:9px 16px;border-bottom:1px solid var(--grey-rule);color:var(--grey-body);">Shadow intensity, border radius feel</td>
+            <td style="padding:9px 16px;border-bottom:1px solid var(--grey-rule);color:var(--grey-body);">Structure, variants, interaction behaviour</td>
+          </tr>
+          <tr style="background:var(--white);">
+            <td style="padding:9px 16px;color:var(--charcoal);font-weight:600;">Layout</td>
+            <td style="padding:9px 16px;color:var(--grey-body);">—</td>
+            <td style="padding:9px 16px;color:var(--grey-body);">Section order, collapsed/expanded logic, all interaction patterns</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+
+  <!-- Components -->
+  <section id="components">
+    <div class="eyebrow">03 — Component Inventory</div>
+    <h2>Every piece of the card.</h2>
+    <p class="section-intro">Build these as discrete Figma components with proper variants. The names here should map to how the developer will name them in code — clear naming is a collaboration gift.</p>
+    <div class="rule"></div>
+    <div class="components-grid">
+
+      <div class="comp-card">
+        <div class="comp-name">Card Shell</div>
+        <div class="comp-desc">The outer container. Rounded corners (~18px), subtle border and shadow, fixed max-width ~460px on desktop, full-width mobile.</div>
+        <div class="comp-preview" style="flex-direction:column;align-items:flex-start;gap:4px;">
+          <div style="width:100%;height:8px;background:var(--grey-rule);border-radius:4px;"></div>
+          <div style="width:100%;height:40px;background:var(--grey-bg);border-radius:6px;"></div>
+          <div style="width:100%;height:1px;background:var(--grey-rule);"></div>
+          <div style="width:100%;height:20px;background:var(--grey-bg);border-radius:4px;"></div>
+        </div>
+        <span class="comp-flag">Collapsed + Expanded variants</span>
+      </div>
+
+      <div class="comp-card">
+        <div class="comp-name">Card Header</div>
+        <div class="comp-desc">Always visible. Avatar, name, role + location, industry pill, availability pill, skill tags. Hierarchy: name dominant, pills supporting.</div>
+        <div class="comp-preview" style="flex-direction:column;align-items:flex-start;gap:6px;width:100%;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="width:32px;height:32px;border-radius:50%;background:var(--purple-light);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--purple);">JA</div>
+            <div>
+              <div style="font-size:12px;font-weight:700;color:var(--charcoal);">Jordan Adeyemi</div>
+              <div style="font-size:10px;color:var(--grey-mid);">Designer · London</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:4px;">
+            <span style="font-size:9px;background:var(--purple-light);color:var(--purple);padding:2px 7px;border-radius:10px;font-weight:600;">Design</span>
+            <span style="font-size:9px;background:var(--green-light);color:var(--green);padding:2px 7px;border-radius:10px;font-weight:600;">Open to work</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="comp-card">
+        <div class="comp-name">Card Footer</div>
+        <div class="comp-desc">Always visible. Shareable URL (monospace), visibility indicator (dot + label), "See projects" toggle. Feels like a status bar — informational, unobtrusive.</div>
+        <div class="comp-preview" style="justify-content:space-between;width:100%;padding:8px 12px;background:var(--grey-bg);border-radius:8px;">
+          <span style="font-family:var(--font-mono);font-size:9px;color:var(--grey-light);">folio.so/u/jordan</span>
+          <span style="font-size:9px;font-weight:600;color:var(--purple);border:1px solid #c5c0f0;padding:2px 8px;border-radius:10px;">See projects ↓</span>
+        </div>
+      </div>
+
+      <div class="comp-card">
+        <div class="comp-name">Project Card</div>
+        <div class="comp-desc">Lives in the expanded section. Thumbnail area (~110px height), project type badge, title, 2-line description, skill tags, optional AI insight box.</div>
+        <div class="comp-preview" style="flex-direction:column;align-items:flex-start;gap:6px;width:100%;">
+          <div style="width:100%;height:36px;background:var(--grey-rule);border-radius:6px;display:flex;align-items:center;justify-content:center;">
+            <span style="font-size:10px;color:var(--grey-light);">thumbnail</span>
+          </div>
+          <div style="font-size:11px;font-weight:600;color:var(--charcoal);">Fintech dashboard redesign</div>
+          <div style="font-size:10px;color:var(--grey-mid);">Reduced task completion time by 34%...</div>
+        </div>
+        <span class="comp-flag">Default + Locked variants</span>
+      </div>
+
+      <div class="comp-card">
+        <div class="comp-name">AI Insight Box</div>
+        <div class="comp-desc">A distinct block inside the project card. Sparkle icon + "AI insight" label. Must handle variable-length content and work across all 5 template colour systems.</div>
+        <div class="comp-preview" style="flex-direction:column;align-items:flex-start;padding:10px;background:var(--purple-light);border:1px solid #c5c0f0;border-radius:8px;width:100%;">
+          <div style="font-size:9px;font-weight:700;color:var(--purple);margin-bottom:3px;">✦ AI insight</div>
+          <div style="font-size:10px;color:var(--purple-dark);line-height:1.5;">Add a before/after image — projects with visual contrast get 2× more saves.</div>
+        </div>
+        <span class="comp-flag">Most creative latitude</span>
+      </div>
+
+      <div class="comp-card">
+        <div class="comp-name">Skill Tag</div>
+        <div class="comp-desc">Rounded pill. Border + neutral background. Two size variants: normal (card header), small (project card). No interactivity on the public card.</div>
+        <div class="comp-preview" style="gap:5px;">
+          <span style="font-size:11px;border:1px solid var(--grey-rule);background:var(--grey-bg);padding:3px 10px;border-radius:20px;color:var(--grey-mid);">Figma</span>
+          <span style="font-size:11px;border:1px solid var(--grey-rule);background:var(--grey-bg);padding:3px 10px;border-radius:20px;color:var(--grey-mid);">UX research</span>
+          <span style="font-size:11px;border:1px solid var(--grey-rule);background:var(--grey-bg);padding:3px 10px;border-radius:20px;color:var(--grey-mid);">+2</span>
+        </div>
+        <span class="comp-flag">Normal + Small size variants</span>
+      </div>
+
+      <div class="comp-card">
+        <div class="comp-name">Availability Pill</div>
+        <div class="comp-desc">Two states: "Open to work" (green) and "Not looking" (neutral). Icon + label. Don't rely on colour alone — icon and label carry the meaning too.</div>
+        <div class="comp-preview" style="gap:6px;">
+          <span style="font-size:10px;font-weight:600;background:var(--green-light);color:var(--green);padding:3px 9px;border-radius:20px;">✓ Open to work</span>
+          <span style="font-size:10px;font-weight:600;background:var(--grey-bg);color:var(--grey-mid);padding:3px 9px;border-radius:20px;border:1px solid var(--grey-rule);">– Not looking</span>
+        </div>
+      </div>
+
+      <div class="comp-card">
+        <div class="comp-name">Industry Pill</div>
+        <div class="comp-desc">Icon + label. Uses accent token bg and colour. Changes character across templates — same component structure, different token resolution.</div>
+        <div class="comp-preview" style="gap:6px;flex-wrap:wrap;">
+          <span style="font-size:10px;font-weight:600;background:var(--purple-light);color:var(--purple);padding:3px 9px;border-radius:20px;">🎨 Design</span>
+          <span style="font-size:10px;font-weight:600;background:#E3F2FD;color:#1565C0;padding:3px 9px;border-radius:20px;">💻 Tech</span>
+          <span style="font-size:10px;font-weight:600;background:#EEF1F5;color:#1E3A5F;padding:3px 9px;border-radius:20px;">📊 Finance</span>
+        </div>
+      </div>
+
+      <div class="comp-card">
+        <div class="comp-name">Connect Button</div>
+        <div class="comp-desc">Full-width, solid accent background, white text. Icon + "Request to connect." This is a conversion moment — it should feel confident, not timid.</div>
+        <div class="comp-preview">
+          <div style="width:100%;background:var(--purple);color:white;font-size:11px;font-weight:600;padding:8px 0;border-radius:7px;text-align:center;">✉ Request to connect</div>
+        </div>
+        <span class="comp-flag">Pending: connect destination decision</span>
+      </div>
+
+    </div>
+  </section>
+
+
+  <!-- Token System -->
+  <section id="tokens">
+    <div class="eyebrow">04 — Token System</div>
+    <h2>What changes, and what doesn't.</h2>
+    <p class="section-intro">Use Figma Variables — not Styles — for colour and type tokens. One Variable Collection per template, switching modes changes the entire card. Name tokens semantically so they mean something in any template context.</p>
+    <div class="rule"></div>
+    <table class="token-table">
+      <thead>
+        <tr>
+          <th>Token</th>
+          <th>Default (Design)</th>
+          <th>Tech override</th>
+          <th>Finance override</th>
+          <th>Health override</th>
+          <th>Media override</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="token-name">color/background</span></td>
+          <td><span class="token-swatch" style="background:#F5F4F0;"></span>#F5F4F0</td>
+          <td><span class="token-swatch" style="background:#0F172A;"></span>#0F172A</td>
+          <td><span class="token-swatch" style="background:#F8F9FB;"></span>#F8F9FB</td>
+          <td><span class="token-swatch" style="background:#FFFDF8;"></span>#FFFDF8</td>
+          <td><span class="token-swatch" style="background:#FAFAF8;"></span>#FAFAF8</td>
+        </tr>
+        <tr>
+          <td><span class="token-name">color/surface</span></td>
+          <td><span class="token-swatch" style="background:#FFFFFF;"></span>#FFFFFF</td>
+          <td><span class="token-swatch" style="background:#1E293B;"></span>#1E293B</td>
+          <td><span class="token-swatch" style="background:#FFFFFF;"></span>#FFFFFF</td>
+          <td><span class="token-swatch" style="background:#FFFFFF;"></span>#FFFFFF</td>
+          <td><span class="token-swatch" style="background:#FFFFFF;"></span>#FFFFFF</td>
+        </tr>
+        <tr>
+          <td><span class="token-name">color/accent</span></td>
+          <td><span class="token-swatch" style="background:#534AB7;"></span>#534AB7</td>
+          <td><span class="token-swatch" style="background:#38BDF8;"></span>#38BDF8</td>
+          <td><span class="token-swatch" style="background:#1E3A5F;"></span>#1E3A5F</td>
+          <td><span class="token-swatch" style="background:#00796B;"></span>#00796B</td>
+          <td><span class="token-swatch" style="background:#E65100;"></span>#E65100</td>
+        </tr>
+        <tr>
+          <td><span class="token-name">color/accent/subtle</span></td>
+          <td><span class="token-swatch" style="background:#EEEDFE;"></span>#EEEDFE</td>
+          <td><span class="token-swatch" style="background:#0C2D4A;"></span>#0C2D4A</td>
+          <td><span class="token-swatch" style="background:#EEF1F5;"></span>#EEF1F5</td>
+          <td><span class="token-swatch" style="background:#E0F2F1;"></span>#E0F2F1</td>
+          <td><span class="token-swatch" style="background:#FFF3E0;"></span>#FFF3E0</td>
+        </tr>
+        <tr>
+          <td><span class="token-name">color/text/primary</span></td>
+          <td><span class="token-swatch" style="background:#1a1a1a;"></span>#1a1a1a</td>
+          <td><span class="token-swatch" style="background:#F9FAFB;"></span>#F9FAFB</td>
+          <td><span class="token-swatch" style="background:#1a1a1a;"></span>#1a1a1a</td>
+          <td><span class="token-swatch" style="background:#1a1a1a;"></span>#1a1a1a</td>
+          <td><span class="token-swatch" style="background:#1a1a1a;"></span>#1a1a1a</td>
+        </tr>
+        <tr>
+          <td><span class="token-name">type/heading font</span></td>
+          <td>Syne / Plus Jakarta Sans</td>
+          <td>Inter / IBM Plex Sans</td>
+          <td>DM Sans / Inter</td>
+          <td>Nunito / Outfit</td>
+          <td>Fraunces / Clash Display</td>
+        </tr>
+        <tr>
+          <td><span class="token-name">type/mono font</span></td>
+          <td colspan="5" style="color:var(--grey-mid);">JetBrains Mono — consistent across all templates (used for the shareable URL)</td>
+        </tr>
+      </tbody>
+    </table>
+    <p style="font-size:12px;color:var(--grey-light);margin-top:10px;">↑ Starting palette suggestions — push these further as you explore each template's personality.</p>
+  </section>
+
+
+  <!-- AI Section -->
+  <section id="ai">
+    <div class="eyebrow">05 — AI Assistant</div>
+    <h2>Making AI feel intentional, not bolted on.</h2>
+    <p class="section-intro">The AI reads each project's outcome and tags and surfaces personalised tips on the card. The AI insight box is one of the most interesting components to design — it's a genuine differentiator and deserves creative care.</p>
+    <div class="rule"></div>
+    <div class="ai-grid">
+      <div>
+        <p style="font-size:13px;color:var(--grey-mid);margin-bottom:14px;">Current treatment — your starting point, not your ceiling:</p>
+        <div class="ai-example">
+          <div class="ai-label-row">
+            <span class="ai-sparkle">✦</span>
+            <span class="ai-label-text">AI Insight</span>
+          </div>
+          <div class="ai-body">Add a before/after comparison image — projects with visual contrast get 2× more profile saves.</div>
+        </div>
+        <p style="font-size:12px;color:var(--grey-light);margin-top:10px;">This is the component to push the hardest. It should feel premium — a feature, not a tooltip.</p>
+      </div>
+      <div>
+        <ul class="ai-notes">
+          <li>Must handle variable-length content gracefully — test with 1-line and 3-line copy</li>
+          <li>Needs to work across all 5 template colour systems — dark surfaces especially</li>
+          <li>The sparkle icon treatment is yours to refine — currently Tabler Icons, not locked in</li>
+          <li>Should feel useful and considered, not like an automated system output</li>
+          <li>Design the credits-exhausted state too — it's also a natural upgrade prompt moment</li>
+          <li>AI is optional per project — the component must gracefully disappear when absent</li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="margin-top:28px;background:var(--white);border:1px solid var(--grey-rule);border-radius:12px;padding:20px 22px;">
+      <div style="font-size:12px;font-weight:700;color:var(--charcoal);margin-bottom:12px;">Credit system — UI states to design</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+        <div style="background:var(--grey-bg);border-radius:8px;padding:14px;">
+          <div style="font-size:11px;font-weight:700;color:var(--green);margin-bottom:4px;">Credits available</div>
+          <div style="font-size:12px;color:var(--grey-mid);">Free: 5/month · Paid: 50/month. Normal state — no friction.</div>
+        </div>
+        <div style="background:#FEF3C7;border-radius:8px;padding:14px;">
+          <div style="font-size:11px;font-weight:700;color:#B45309;margin-bottom:4px;">Credits running low</div>
+          <div style="font-size:12px;color:var(--grey-mid);">Subtle nudge — not alarming. A quiet upgrade prompt.</div>
+        </div>
+        <div style="background:#FEE2E2;border-radius:8px;padding:14px;">
+          <div style="font-size:11px;font-weight:700;color:#DC2626;margin-bottom:4px;">Credits exhausted</div>
+          <div style="font-size:12px;color:var(--grey-mid);">Clear state change. Natural conversion moment to paid tier.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- Onboarding -->
+  <section id="onboarding">
+    <div class="eyebrow">06 — Onboarding Flow</div>
+    <h2>6 questions. Card live in 90 seconds.</h2>
+    <p class="section-intro">The AI interview sets the entire first impression of the product. It needs to feel fast, friendly, and almost effortless. Every question should feel answerable in under 5 seconds. The completion screen is a delight moment — treat it like one.</p>
+    <div class="rule"></div>
+    <div class="onboarding-grid">
+      <div class="ob-step">
+        <div class="ob-num">STEP 01</div>
+        <div class="ob-q">What industry do you work in?</div>
+        <div class="ob-note">Drives template selection. 5 preset options + Other escape hatch.</div>
+        <span class="ob-special">→ Sets template</span>
+      </div>
+      <div class="ob-step">
+        <div class="ob-num">STEP 02</div>
+        <div class="ob-q">What best describes your role?</div>
+        <div class="ob-note">Frames how the card presents the work. 4 options.</div>
+      </div>
+      <div class="ob-step">
+        <div class="ob-num">STEP 03</div>
+        <div class="ob-q">Which skills do you use most?</div>
+        <div class="ob-note">Multi-select, up to 5. Appear as tags on the card.</div>
+        <span class="ob-special">→ Multi-select UI</span>
+      </div>
+      <div class="ob-step">
+        <div class="ob-num">STEP 04</div>
+        <div class="ob-q">What kind of work are you looking for?</div>
+        <div class="ob-note">Sets the availability status pill on the card.</div>
+        <span class="ob-special">→ Sets availability</span>
+      </div>
+      <div class="ob-step">
+        <div class="ob-num">STEP 05</div>
+        <div class="ob-q">How do you want your card to feel?</div>
+        <div class="ob-note">One word: Sharp / Calm / Energetic / Trustworthy. Shapes template tone.</div>
+        <span class="ob-special">→ Tonal direction</span>
+      </div>
+      <div class="ob-step">
+        <div class="ob-num">STEP 06</div>
+        <div class="ob-q">Do you have projects ready to add?</div>
+        <div class="ob-note">Routes to editor, card preview, or draft save.</div>
+        <span class="ob-special">→ Routing decision</span>
+      </div>
+    </div>
+
+    <div style="margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <div style="background:var(--white);border:1px solid var(--grey-rule);border-radius:12px;padding:18px;">
+        <div style="font-size:12px;font-weight:700;color:var(--charcoal);margin-bottom:10px;">Persistent chrome (every step)</div>
+        <ul style="list-style:none;font-size:12.5px;color:var(--grey-body);line-height:1.7;">
+          <li>→ Progress bar — fills per step</li>
+          <li>→ Step counter "Step X of 6"</li>
+          <li>→ AI chip "Building your card" — friendly, purposeful</li>
+          <li>→ Back navigation (hidden on step 1)</li>
+          <li>→ Continue button (disabled until selection made)</li>
+        </ul>
+      </div>
+      <div style="background:var(--purple-light);border:1px solid #c5c0f0;border-radius:12px;padding:18px;">
+        <div style="font-size:12px;font-weight:700;color:var(--purple);margin-bottom:10px;">The completion screen</div>
+        <div style="font-size:12.5px;color:var(--purple-dark);line-height:1.7;">
+          "Your card is ready." — This is a moment of genuine delight. The user has just answered 6 questions and their professional identity has materialised. 
+          Show what was created (industry, tone, skills). Make this screen feel like a reward. It's the first time they see their card — it sets the emotional bar for the whole product.
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- Interactions -->
+  <section id="interactions">
+    <div class="eyebrow">07 — Interactions to Spec</div>
+    <h2>The moments that need motion thinking.</h2>
+    <p class="section-intro">These are the interactions worth prototyping in Figma rather than just static-framing. They communicate intent to the developer and help you pressure-test the design before handoff.</p>
+    <div class="rule"></div>
+    <div class="interaction-grid">
+      <div class="int-card">
+        <div class="int-title">Collapsed → Expanded toggle</div>
+        <div class="int-desc">The most-seen interaction in the product. Every viewer who's interested enough clicks it. The expanded section should feel like it's emerging from the card, not appended to it.</div>
+        <div class="int-spec">
+          <strong>Suggested feel:</strong> Smooth height expansion (~300ms ease-out). "See projects" button label flips to "Close ↑". The new section fades in slightly behind the height animation. Don't make it feel like a page load.
+        </div>
+      </div>
+      <div class="int-card">
+        <div class="int-title">Onboarding option selection</div>
+        <div class="int-desc">Each question has 3–4 option buttons. The selected state needs to be instantly clear and satisfying — this is a high-frequency interaction across 6 steps.</div>
+        <div class="int-spec">
+          <strong>Suggested feel:</strong> Immediate feedback on tap/click (~100ms). Border and background shift to accent colours. The icon inside the option button changes fill treatment. The Continue button transitions from disabled to active.
+        </div>
+      </div>
+      <div class="int-card">
+        <div class="int-title">Onboarding step transition</div>
+        <div class="int-desc">Moving between steps. The question and options change — the progress bar and chrome persist. The transition should feel like movement through a sequence, not a refresh.</div>
+        <div class="int-spec">
+          <strong>Suggested feel:</strong> Options slide out left, new options slide in from right (~200ms). Question text cross-fades. Progress bar fill animates forward. Back reverses the direction.
+        </div>
+      </div>
+      <div class="int-card">
+        <div class="int-title">Visibility toggle (dashboard)</div>
+        <div class="int-desc">Making a card public is a consequential action — it means the world can see this. The interaction should feel deliberate and safe, not accidentally triggerable.</div>
+        <div class="int-spec">
+          <strong>Suggested feel:</strong> Consider a brief confirmation state before committing ("Make public?" → confirm). The toggle itself should feel physical and intentional. The dot colour change and label update should be immediate on confirm.
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- Edge Cases -->
+  <section id="edge-cases">
+    <div class="eyebrow">08 — Edge Cases</div>
+    <h2>The states that will definitely happen.</h2>
+    <p class="section-intro">Real users will do all of these things. Design them before handoff — they're not afterthoughts. An undesigned edge case is a broken experience waiting to be discovered in production.</p>
+    <div class="rule"></div>
+    <div class="edge-grid">
+      <div class="edge-card">
+        <div class="edge-icon">👤</div>
+        <div class="edge-title">No profile photo</div>
+        <div class="edge-desc">Avatar shows initials instead. Background uses <code style="font-size:11px;">accent/subtle</code>, text in <code style="font-size:11px;">accent</code>. Must look intentional — not like a fallback.</div>
+      </div>
+      <div class="edge-card">
+        <div class="edge-icon">📂</div>
+        <div class="edge-title">1 project (just started)</div>
+        <div class="edge-desc">The expanded section shows one project card. What does the card feel like at this stage? It shouldn't look broken or sparse — it should feel like potential.</div>
+        <span class="edge-warn">Don't let it look abandoned</span>
+      </div>
+      <div class="edge-card">
+        <div class="edge-icon">🔒</div>
+        <div class="edge-title">Free tier — 3rd project locked</div>
+        <div class="edge-desc">The locked project card shows at ~45% opacity, lock icon in thumbnail, upgrade prompt replacing description. Should feel like honest preview, not a broken component.</div>
+        <span class="edge-warn">High commercial stakes</span>
+      </div>
+      <div class="edge-card">
+        <div class="edge-icon">📚</div>
+        <div class="edge-title">6+ projects (paid tier)</div>
+        <div class="edge-desc">Full gallery. Does the expanded card scroll? Does it paginate? How does the project section header handle a count of 10+? Design this state explicitly.</div>
+      </div>
+      <div class="edge-card">
+        <div class="edge-icon">✏️</div>
+        <div class="edge-title">Long name / long role title</div>
+        <div class="edge-desc">"Dr. Bartholomew Okonkwo-Reinhardtsen" is a real name. "Senior Principal UX Researcher · San Francisco" is a real role. Test your header layout at the extremes.</div>
+        <span class="edge-warn">Test before considering done</span>
+      </div>
+      <div class="edge-card">
+        <div class="edge-icon">⚡</div>
+        <div class="edge-title">AI credits exhausted</div>
+        <div class="edge-desc">The AI insight box in each project card disappears or changes state. The dashboard shows the empty credits state. This is also the moment to prompt an upgrade.</div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- Open Questions -->
+  <section id="questions">
+    <div class="eyebrow">09 — Open Questions</div>
+    <h2>Decide these before designing the affected components.</h2>
+    <p class="section-intro">Three product decisions are still open. Don't design around them — get them resolved first. Building a component and then rebuilding it when the answer changes is wasted time.</p>
+    <div class="rule"></div>
+    <div class="questions-list">
+      <div class="q-card">
+        <div class="q-num">1</div>
+        <div>
+          <div class="q-title">What does the connect button actually do?</div>
+          <div class="q-body">Does "Request to connect" reveal an email address, open a mailto link, or trigger some kind of message request? There's no in-app messaging in V1, so this needs a defined fallback before we finalise the button.</div>
+          <div class="q-impact">→ Affects: icon choice, button copy, and whether there's a follow-up state to design</div>
+        </div>
+      </div>
+      <div class="q-card">
+        <div class="q-num">2</div>
+        <div>
+          <div class="q-title">Is the locked project visible to public viewers?</div>
+          <div class="q-body">When a free user's card is viewed publicly, does the locked third project show to the viewer (creating "there's more here" tension) — or is it only visible to the card owner as a personal upgrade prompt?</div>
+          <div class="q-impact">→ Affects: how prominent and polished the locked state design needs to be, and whether it's a conversion tool or a private nudge</div>
+        </div>
+      </div>
+      <div class="q-card">
+        <div class="q-num">3</div>
+        <div>
+          <div class="q-title">Does the product tell the user which template was chosen?</div>
+          <div class="q-body">When the AI selects a template from the onboarding answers, does it surface this to the user ("We picked the Finance template because...") or apply it silently and let them discover it?</div>
+          <div class="q-impact">→ Affects: the onboarding completion screen design — if there's a template reveal moment, it needs to be designed intentionally</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- Checklist -->
+  <section id="checklist">
+    <div class="eyebrow">10 — Deliverables Checklist</div>
+    <h2>Everything that needs to exist in Figma before handoff.</h2>
+    <p class="section-intro">Use this to track progress. Don't skip the foundations phase — a template built on a shaky token system will need rebuilding.</p>
+    <div class="rule"></div>
+    <div class="checklist-grid">
+
+      <div class="checklist-group">
+        <div class="checklist-group-header">Foundations</div>
+        <div class="checklist-items">
+          <div class="checklist-item"><div class="check-box"></div>Colour token library (base + 5 template overrides)</div>
+          <div class="checklist-item"><div class="check-box"></div>Typography scale (base + template font choices)</div>
+          <div class="checklist-item"><div class="check-box"></div>Spacing scale + border radius system</div>
+          <div class="checklist-item"><div class="check-box"></div>Icon set confirmed and imported</div>
+        </div>
+      </div>
+
+      <div class="checklist-group">
+        <div class="checklist-group-header">Components</div>
+        <div class="checklist-items">
+          <div class="checklist-item"><div class="check-box"></div>Card shell (collapsed + expanded)</div>
+          <div class="checklist-item"><div class="check-box"></div>Card header</div>
+          <div class="checklist-item"><div class="check-box"></div>Card footer</div>
+          <div class="checklist-item"><div class="check-box"></div>Availability pill (both states)</div>
+          <div class="checklist-item"><div class="check-box"></div>Skill tag (normal + small)</div>
+          <div class="checklist-item"><div class="check-box"></div>Industry pill</div>
+          <div class="checklist-item"><div class="check-box"></div>Project card (default + locked)</div>
+          <div class="checklist-item"><div class="check-box"></div>Project type badge</div>
+          <div class="checklist-item"><div class="check-box"></div>AI insight box</div>
+          <div class="checklist-item"><div class="check-box"></div>Connect button</div>
+          <div class="checklist-item"><div class="check-box"></div>Visibility toggle</div>
+        </div>
+      </div>
+
+      <div class="checklist-group">
+        <div class="checklist-group-header">Templates — 5 complete card designs</div>
+        <div class="checklist-items">
+          <div class="checklist-item"><div class="check-box"></div>Design &amp; creative (collapsed + expanded)</div>
+          <div class="checklist-item"><div class="check-box"></div>Tech &amp; engineering (collapsed + expanded)</div>
+          <div class="checklist-item"><div class="check-box"></div>Finance &amp; business (collapsed + expanded)</div>
+          <div class="checklist-item"><div class="check-box"></div>Healthcare &amp; education (collapsed + expanded)</div>
+          <div class="checklist-item"><div class="check-box"></div>Media &amp; marketing (collapsed + expanded)</div>
+        </div>
+      </div>
+
+      <div class="checklist-group">
+        <div class="checklist-group-header">Onboarding Flow</div>
+        <div class="checklist-items">
+          <div class="checklist-item"><div class="check-box"></div>Steps 1–6 screens</div>
+          <div class="checklist-item"><div class="check-box"></div>Selected / unselected option states</div>
+          <div class="checklist-item"><div class="check-box"></div>"Other" input visible state</div>
+          <div class="checklist-item"><div class="check-box"></div>Completion / card ready screen</div>
+        </div>
+      </div>
+
+      <div class="checklist-group">
+        <div class="checklist-group-header">Responsive</div>
+        <div class="checklist-items">
+          <div class="checklist-item"><div class="check-box"></div>Mobile layout — each template (375px)</div>
+          <div class="checklist-item"><div class="check-box"></div>Desktop layout — each template (1280px)</div>
+        </div>
+      </div>
+
+      <div class="checklist-group">
+        <div class="checklist-group-header">Edge Cases</div>
+        <div class="checklist-items">
+          <div class="checklist-item"><div class="check-box"></div>No profile photo (initials avatar)</div>
+          <div class="checklist-item"><div class="check-box"></div>1 project only</div>
+          <div class="checklist-item"><div class="check-box"></div>3 projects — free tier locked state</div>
+          <div class="checklist-item"><div class="check-box"></div>6+ projects — paid tier full gallery</div>
+          <div class="checklist-item"><div class="check-box"></div>Long name / long role title overflow</div>
+          <div class="checklist-item"><div class="check-box"></div>AI credits exhausted state</div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+
+  <!-- Footer -->
+  <div class="page-footer">
+    <div class="footer-brand">PCP — Portfolio Card Platform</div>
+    <div class="footer-note">Design overview · V1 · Share freely, update as decisions are made</div>
+  </div>
+
+</div>
+</body>
+</html>
